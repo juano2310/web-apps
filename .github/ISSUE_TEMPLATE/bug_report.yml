@@ -1,0 +1,30 @@
+name: Bug report
+description: Something in one of the apps doesn't work as expected.
+labels: [bug]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: App
+      placeholder: e.g. SVG 1.1 Vectorizer
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: e.g. Firefox 140 on macOS
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Input file
+      description: If it depends on a particular file, attach it if you can share it. Otherwise describe it (format, size, where it came from).

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>web-apps · Small tools that run in your browser</title>
+<meta name="description" content="Open-source tools that run entirely in your browser. Your files are processed in the tab and never uploaded: no server, no account, nothing to install.">
+<link rel="canonical" href="https://juano2310.github.io/web-apps/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f2f1ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11161c" media="(prefers-color-scheme: dark)">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="web-apps · Small tools that run in your browser">
+<meta property="og:description" content="Open-source tools that run entirely in your browser. No uploads, no account, nothing to install.">
+<meta property="og:url" content="https://juano2310.github.io/web-apps/">
+<meta property="og:image" content="https://juano2310.github.io/web-apps/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#apps">Skip to the apps</a>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./"><img src="assets/favicon.svg" alt="" width="24" height="24">web-apps</a>
+    <a class="gh" href="https://github.com/juano2310/web-apps">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+      Source on GitHub
+    </a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Open source · no uploads · no install</p>
+      <h1>Small tools that run entirely in your browser.</h1>
+      <p class="lead">Each app here is a single static page. The files you open are processed in the tab and never uploaded: no server, no account, nothing to install. Read the code, fork it or host your own copy.</p>
+    </section>
+
+    <section id="apps" aria-labelledby="apps-title">
+      <div class="section-head"><h2 id="apps-title">Apps</h2></div>
+
+      <ul class="apps">
+        <!--
+          One <li> per app, newest first. Copy a card, then change the folder name,
+          the text, the licence and data-accent (sky, copper, moss, plum or rose).
+          Previews come from: node scripts/screenshot.mjs <folder>
+        -->
+        <li class="app" data-accent="copper">
+          <div class="shot">
+            <picture>
+              <source srcset="apps/mesh-step-forge/preview-dark.webp" media="(prefers-color-scheme: dark)">
+              <img src="apps/mesh-step-forge/preview-light.webp" alt="Mesh STEP Forge showing a sample plate with a hole, a hex boss and a split disc rebuilt as solid bodies" width="1200" height="750" decoding="async">
+            </picture>
+          </div>
+          <div class="app-body">
+            <p class="kind">CAD · STL → STEP</p>
+            <h3><a href="apps/mesh-step-forge/">Mesh STEP Forge</a></h3>
+            <p>Turn STL meshes into STEP solids you can edit in CAD, with real planar faces, holes, cylinders and cones, in millimetres.</p>
+            <div class="app-foot">
+              <span class="open">Open app <span aria-hidden="true">→</span></span>
+              <a href="https://github.com/juano2310/web-apps/tree/main/apps/mesh-step-forge">Source</a>
+              <span class="lic" title="Licence">MIT</span>
+            </div>
+          </div>
+        </li>
+
+        <li class="app" data-accent="sky">
+          <div class="shot">
+            <picture>
+              <source srcset="apps/svg-vectorizer/preview-dark.webp" media="(prefers-color-scheme: dark)">
+              <img src="apps/svg-vectorizer/preview-light.webp" alt="SVG 1.1 Vectorizer with a raster illustration on the left and its traced vector version on the right" width="1200" height="750" decoding="async">
+            </picture>
+          </div>
+          <div class="app-body">
+            <p class="kind">Image · PNG/JPEG → SVG</p>
+            <h3><a href="apps/svg-vectorizer/">SVG 1.1 Vectorizer</a></h3>
+            <p>Trace a JPEG or PNG into clean, filled SVG 1.1 shapes, with controls for colour count, noise and curve smoothing.</p>
+            <div class="app-foot">
+              <span class="open">Open app <span aria-hidden="true">→</span></span>
+              <a href="https://github.com/juano2310/web-apps/tree/main/apps/svg-vectorizer">Source</a>
+              <span class="lic" title="Licence">GPL-2.0</span>
+            </div>
+          </div>
+        </li>
+
+        <li class="app add">
+          <div class="app-body">
+            <h3><a href="https://github.com/juano2310/web-apps/blob/main/CONTRIBUTING.md">Add an app <span aria-hidden="true">→</span></a></h3>
+            <p>One folder, static files, no build step. The guide covers the rest.</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="principles" aria-labelledby="principles-title">
+      <div class="section-head"><h2 id="principles-title">How these are built</h2></div>
+      <ul>
+        <li>
+          <h3>Local by design</h3>
+          <p>Files are read and processed inside the tab. Nothing you open is uploaded, and there is no backend to keep running.</p>
+        </li>
+        <li>
+          <h3>One folder per app</h3>
+          <p>Each app lives in <code>apps/&lt;name&gt;</code> with its own README and licence. Plain static files, so the code you read is the code that runs.</p>
+        </li>
+        <li>
+          <h3>Open source</h3>
+          <p>MIT licensed unless an app's folder says otherwise. Fork it, host it yourself or send a pull request.</p>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>MIT licence, except where an app's folder says otherwise.</span>
+    <span>
+      <a href="https://github.com/juano2310/web-apps">GitHub</a> ·
+      <a href="https://github.com/juano2310/web-apps/issues">Report an issue</a>
+    </span>
+  </footer>
+</div>
+</body>
+</html>

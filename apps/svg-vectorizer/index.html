@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVG 1.1 Vectorizer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%235cb3ef'/%3E%3Cpath d='M7 24 C7 10 25 22 25 8' fill='none' stroke='%2306243b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a drafting bench. Control rail on the left, two equal plates (raster, vector) on the right, readout strip under them. */
+:root {
+  --paper: #eef1f5;
+  --panel: #ffffff;
+  --ink: #161c24;
+  --muted: #5a6573;
+  --rule: #ced5de;
+  --accent: #5cb3ef;
+  --accent-ink: #06243b;
+  --bad: #b3261e;
+  --check-a: #ffffff;
+  --check-b: #dee4eb;
+  --display: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #101419;
+    --panel: #191f26;
+    --ink: #e5eaf0;
+    --muted: #93a0ae;
+    --rule: #2f3843;
+    --accent: #7cc6f7;
+    --accent-ink: #06243b;
+    --bad: #ff8a80;
+    --check-a: #252d36;
+    --check-b: #1c232b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #101419;
+  --panel: #191f26;
+  --ink: #e5eaf0;
+  --muted: #93a0ae;
+  --rule: #2f3843;
+  --accent: #7cc6f7;
+  --accent-ink: #06243b;
+  --bad: #ff8a80;
+  --check-a: #252d36;
+  --check-b: #1c232b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.45 var(--body); }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+h1 { font: 500 20px/1.2 var(--display); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); }
+.bench { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.rail, .plate, .readout { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; }
+.rail { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.rail h2 {
+  font: 500 12px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+  margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--rule);
+}
+.drop {
+  border: 1.5px dashed var(--rule); border-radius: 6px; padding: 14px 12px; text-align: center;
+  display: flex; flex-direction: column; gap: 8px; align-items: center; color: var(--muted); font-size: 13.5px;
+}
+.drop.over { border-color: var(--accent); color: var(--ink); }
+button, .btn {
+  font: 500 14px/1 var(--body); padding: 9px 14px; border-radius: 5px; border: 1px solid var(--rule);
+  background: var(--panel); color: var(--ink); cursor: pointer;
+}
+button:hover, .btn:hover { border-color: var(--accent); }
+button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.field output { font-family: var(--display); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.field.off { opacity: 0.45; }
+input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+select {
+  font: 14px var(--body); color: var(--ink); background: var(--panel);
+  border: 1px solid var(--rule); border-radius: 5px; padding: 7px 8px; width: 100%;
+}
+.check { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+.check input { accent-color: var(--accent); }
+.stage { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.plates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .plates { grid-template-columns: minmax(0, 1fr); } }
+.plate { display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.plate h2 {
+  font: 500 12px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase;
+  margin: 0; padding: 10px 12px; color: var(--muted); border-bottom: 1px solid var(--rule);
+  display: flex; justify-content: space-between; gap: 8px;
+}
+.plate h2 span { text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view {
+  aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: auto;
+  background-color: var(--check-a);
+  background-image:
+    linear-gradient(45deg, var(--check-b) 25%, transparent 25%, transparent 75%, var(--check-b) 75%),
+    linear-gradient(45deg, var(--check-b) 25%, transparent 25%, transparent 75%, var(--check-b) 75%);
+  background-size: 16px 16px; background-position: 0 0, 8px 8px;
+}
+.view img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.view.zoomed { display: block; }
+.view.zoomed img { max-width: none; max-height: none; height: auto; }
+.busy {
+  position: absolute; left: 0; right: 0; bottom: 0; display: none; padding: 8px 12px;
+  background: var(--accent); color: var(--accent-ink); font: 500 13px var(--display);
+}
+.busy.on { display: block; }
+.readout { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; }
+.stats div { display: flex; gap: 6px; align-items: baseline; }
+.stats dt { font-size: 12.5px; color: var(--muted); }
+.stats dd { margin: 0; font: 500 13.5px var(--display); font-variant-numeric: tabular-nums; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.actions select { width: auto; }
+#msg { font-size: 13px; color: var(--muted); }
+#msg.bad { color: var(--bad); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.chips li {
+  display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px; border: 1px solid var(--rule);
+  border-radius: 4px; font: 12px var(--display);
+}
+.chips i { width: 16px; height: 16px; border-radius: 3px; border: 1px solid var(--rule); display: block; }
+details { font-size: 13px; }
+details summary { cursor: pointer; color: var(--muted); }
+pre {
+  margin: 8px 0 0; padding: 10px; border: 1px solid var(--rule); border-radius: 5px;
+  font: 12px/1.5 var(--display); overflow-x: auto; max-height: 220px; white-space: pre-wrap; word-break: break-all;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SVG 1.1 Vectorizer</h1>
+    <p>Trace a JPEG or PNG into clean filled shapes. Everything runs in this browser tab; the image is never uploaded.</p>
+  </header>
+
+  <div class="bench">
+    <aside class="rail" aria-label="Settings">
+      <div class="drop" id="drop">
+        <span>Drop a JPEG or PNG here, paste one, or</span>
+        <label class="btn primary" for="file">Choose image</label>
+        <input type="file" id="file" accept="image/jpeg,image/png">
+      </div>
+
+      <div class="field">
+        <label for="preset">Preset</label>
+        <select id="preset">
+          <option value="illustration">Illustration or clip art</option>
+          <option value="logo">Logo, few flat colors</option>
+          <option value="detailed">Detailed artwork</option>
+          <option value="photo">Photo</option>
+          <option value="bw">Black and white</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="colors">Colors, at most <output id="colorsOut"></output></label>
+        <input type="range" id="colors" min="2" max="48" step="1">
+      </div>
+      <div class="field">
+        <label for="merge">Merge similar colors <output id="mergeOut"></output></label>
+        <input type="range" id="merge" min="0" max="60" step="2">
+      </div>
+      <div class="field">
+        <label for="blur">Noise reduction <output id="blurOut"></output></label>
+        <input type="range" id="blur" min="0" max="2" step="0.2">
+      </div>
+      <div class="field">
+        <label for="sharpen">Edge sharpening <output id="sharpenOut"></output></label>
+        <input type="range" id="sharpen" min="0" max="5" step="1">
+      </div>
+      <div class="field">
+        <label for="speck">Remove small regions <output id="speckOut"></output></label>
+        <input type="range" id="speck" min="0" max="10" step="1">
+      </div>
+      <div class="field">
+        <label for="smooth">Extra smoothing (thins fine lines) <output id="smoothOut"></output></label>
+        <input type="range" id="smooth" min="0" max="3" step="1" value="0">
+      </div>
+      <div class="field">
+        <label for="corner">Corner rounding <output id="cornerOut"></output></label>
+        <input type="range" id="corner" min="0" max="1.3" step="0.1">
+      </div>
+      <div class="field">
+        <label for="tol">Curve simplification <output id="tolOut"></output></label>
+        <input type="range" id="tol" min="0" max="1" step="0.1">
+      </div>
+      <div class="field">
+        <label for="res">Trace resolution</label>
+        <select id="res">
+          <option value="auto" selected>Auto (2x for small images)</option>
+          <option value="1">Original size</option>
+          <option value="2">Double</option>
+          <option value="0.5">Half</option>
+        </select>
+      </div>
+      <label class="check" for="soft"><input type="checkbox" id="soft" checked> Flatten soft shading into one color</label>
+      <label class="check" for="thin"><input type="checkbox" id="thin" checked> Keep thin, faint lines</label>
+      <label class="check" for="snap"><input type="checkbox" id="snap"> Also snap leftover edge blends to neighbors</label>
+      <label class="check" for="gray"><input type="checkbox" id="gray"> Convert to grayscale first</label>
+
+      <h2>Output</h2>
+      <div class="field">
+        <label for="stacking">Shape stacking</label>
+        <select id="stacking">
+          <option value="stacked" selected>Stacked (shapes overlap, no seams)</option>
+          <option value="cutouts">Cut-outs (one flat layer)</option>
+        </select>
+      </div>
+      <div class="field" id="gapField">
+        <label for="gap">Gap filler stroke <output id="gapOut"></output></label>
+        <input type="range" id="gap" min="0" max="3" step="0.5" value="1.5">
+      </div>
+      <div class="field">
+        <label for="draw">Draw style</label>
+        <select id="draw">
+          <option value="fill" selected>Fill shapes</option>
+          <option value="stroke">Stroke shapes (outlines only)</option>
+        </select>
+      </div>
+      <div class="field" id="swField">
+        <label for="sw">Outline width <output id="swOut"></output></label>
+        <input type="range" id="sw" min="0.5" max="4" step="0.5" value="1">
+      </div>
+      <label class="check" for="scalable"><input type="checkbox" id="scalable"> Scalable (omit width and height)</label>
+    </aside>
+
+    <section class="stage">
+      <div class="plates">
+        <div class="plate">
+          <h2>Raster <span id="srcName">Example image</span></h2>
+          <div class="view" id="viewA"><img id="srcImg" alt="Original raster image"></div>
+        </div>
+        <div class="plate">
+          <h2>Vector <span>SVG 1.1</span></h2>
+          <div class="view" id="viewB"><img id="svgImg" alt="Traced SVG result"></div>
+          <div class="busy" id="busy">Tracing…</div>
+        </div>
+      </div>
+
+      <div class="readout">
+        <div class="row">
+          <dl class="stats">
+            <div><dt>Size</dt><dd id="stDim">0 × 0</dd></div>
+            <div><dt>Colors</dt><dd id="stColors">0</dd></div>
+            <div><dt>File</dt><dd id="stBytes">0 kB</dd></div>
+            <div><dt>Traced in</dt><dd id="stTime">0 ms</dd></div>
+          </dl>
+          <div class="actions">
+            <label for="zoom" class="check">Zoom
+              <select id="zoom">
+                <option value="0" selected>Fit</option>
+                <option value="2">200%</option>
+                <option value="4">400%</option>
+                <option value="8">800%</option>
+              </select>
+            </label>
+            <button id="copy" type="button">Copy SVG</button>
+            <button id="save" type="button" class="primary">Download .svg</button>
+          </div>
+        </div>
+        <ul class="chips" id="chips" aria-label="Colors in the result"></ul>
+        <span id="msg" role="status"></span>
+      </div>
+
+      <details>
+        <summary>Show SVG source (first 2,000 characters)</summary>
+        <pre id="src"></pre>
+      </details>
+    </section>
+  </div>
+</div>
+
+<script src="potrace.bundle.js"></script>
+<script src="pipe.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+
+  var PRESETS = {
+    illustration: { colors: 24, merge: 16, blur: 0.8, sharpen: 3, speck: 3, corner: 1,   tol: 0.3, gray: false, soft: true },
+    logo:         { colors: 8,  merge: 30, blur: 0.8, sharpen: 3, speck: 4, corner: 1,   tol: 0.3, gray: false, soft: true },
+    detailed:     { colors: 36, merge: 10, blur: 0.4, sharpen: 2, speck: 2, corner: 1,   tol: 0.2, gray: false, soft: true },
+    photo:        { colors: 40, merge: 8,  blur: 1.2, sharpen: 0, speck: 3, corner: 1.3, tol: 0.5, gray: false, soft: false },
+    bw:           { colors: 2,  merge: 0,  blur: 0.8, sharpen: 3, speck: 3, corner: 1,   tol: 0.3, gray: true,  soft: false }
+  };
+
+  var state = { source: null, name: "example", svg: "", svgUrl: null, srcUrl: null, timer: null,
+                worker: null, workerOk: typeof Worker !== "undefined", running: false, job: 0, pixels: 0 };
+
+  function setMsg(text, bad) {
+    var m = $("msg");
+    m.textContent = text || "";
+    m.className = bad ? "bad" : "";
+  }
+
+  function traceSize() {
+    var s = state.source, w = s.naturalWidth || s.width, h = s.naturalHeight || s.height;
+    var longest = Math.max(w, h), r = $("res").value, k;
+    if (r === "auto") k = longest < 1000 ? 2 : (longest > 2400 ? 2400 / longest : 1);
+    else k = Number(r);
+    if (longest * k > 4000) k = 4000 / longest;
+    return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)), ow: w, oh: h };
+  }
+
+  function minArea() {
+    var v = Number($("speck").value);
+    return Math.round(v * v * state.pixels / 400000);
+  }
+
+  function syncOutputs() {
+    $("colorsOut").textContent = $("colors").value;
+    $("mergeOut").textContent = $("merge").value;
+    $("blurOut").textContent = Number($("blur").value).toFixed(1) + " px";
+    $("sharpenOut").textContent = $("sharpen").value === "0" ? "off" : (2 + 2 * Number($("sharpen").value)) + " px reach";
+    $("speckOut").textContent = "under " + minArea().toLocaleString() + " px²";
+    $("smoothOut").textContent = $("smooth").value === "0" ? "off" : "level " + $("smooth").value;
+    $("cornerOut").textContent = Number($("corner").value).toFixed(1);
+    $("tolOut").textContent = Number($("tol").value).toFixed(1);
+    $("gapOut").textContent = Number($("gap").value).toFixed(1) + " px";
+    $("swOut").textContent = Number($("sw").value).toFixed(1) + " px";
+    var outline = $("draw").value === "stroke";
+    var gapOff = outline || $("stacking").value !== "cutouts";
+    $("gapField").classList.toggle("off", gapOff); $("gap").disabled = gapOff;
+    $("swField").classList.toggle("off", !outline); $("sw").disabled = !outline;
+  }
+
+  function applyPreset(name) {
+    var p = PRESETS[name];
+    ["colors", "merge", "blur", "sharpen", "speck", "corner", "tol"].forEach(function (k) { $(k).value = p[k]; });
+    $("gray").checked = p.gray;
+    $("soft").checked = p.soft;
+    syncOutputs();
+  }
+
+  /* Draws the built-in example so the page opens with a real trace. */
+  function exampleCanvas() {
+    var c = document.createElement("canvas");
+    c.width = 640; c.height = 640;
+    var g = c.getContext("2d");
+    g.fillStyle = "#f7efe2"; g.fillRect(0, 0, 640, 640);
+    g.lineJoin = "round"; g.lineWidth = 7; g.strokeStyle = "#2a1c18";
+    g.fillStyle = "#f2a23a"; g.beginPath(); g.arc(320, 300, 190, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#fff6d8"; g.beginPath(); g.arc(320, 300, 120, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#c8453a"; g.beginPath(); g.moveTo(320, 190);
+    g.bezierCurveTo(420, 200, 430, 330, 320, 410); g.bezierCurveTo(210, 330, 220, 200, 320, 190); g.fill(); g.stroke();
+    g.fillStyle = "#6bb6e8"; g.beginPath(); g.moveTo(90, 560);
+    g.bezierCurveTo(200, 470, 440, 470, 550, 560); g.lineTo(550, 600); g.lineTo(90, 600); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "#2a1c18"; g.font = "bold 54px Georgia, serif"; g.textAlign = "center"; g.fillText("Example", 320, 80);
+    return c;
+  }
+
+  /* Scales the source to the trace resolution and returns ImageData. */
+  function rasterData() {
+    var t = traceSize();
+    var c = document.createElement("canvas");
+    c.width = t.w; c.height = t.h;
+    var g = c.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(state.source, 0, 0, t.w, t.h);
+    var d = g.getImageData(0, 0, t.w, t.h);
+    if ($("gray").checked) {
+      var p = d.data;
+      for (var i = 0; i < p.length; i += 4) {
+        var y = Math.round(0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]);
+        p[i] = p[i + 1] = p[i + 2] = y;
+      }
+    }
+    return { imgd: d, ow: t.ow, oh: t.oh };
+  }
+
+  function options(r) {
+    return {
+      colors: Number($("colors").value), merge: Number($("merge").value), blur: Number($("blur").value),
+      sharpen: Number($("sharpen").value), thin: $("thin").checked, soft: $("soft").checked ? 0.14 : 0, majority: false,
+      minArea: minArea(), smooth: Number($("smooth").value), cleanEdges: $("snap").checked,
+      corner: Number($("corner").value), tol: Number($("tol").value),
+      stacking: $("stacking").value, gap: Number($("gap").value), draw: $("draw").value,
+      strokeWidth: Number($("sw").value), scalable: $("scalable").checked, outWidth: r.ow, outHeight: r.oh
+    };
+  }
+
+  function fmtBytes(n) {
+    return n < 1024 * 1024 ? (n / 1024).toFixed(1) + " kB" : (n / 1048576).toFixed(2) + " MB";
+  }
+
+  function show(res) {
+    state.svg = res.svg;
+    var blob = new Blob([res.svg], { type: "image/svg+xml" });
+    if (state.svgUrl) URL.revokeObjectURL(state.svgUrl);
+    state.svgUrl = URL.createObjectURL(blob);
+    $("svgImg").src = state.svgUrl;
+    $("stDim").textContent = res.width + " × " + res.height +
+      (res.traceWidth !== res.width ? " (traced at " + res.traceWidth + " × " + res.traceHeight + ")" : "");
+    $("stColors").textContent = res.colors;
+    $("stBytes").textContent = fmtBytes(blob.size);
+    $("stTime").textContent = res.ms >= 1000 ? (res.ms / 1000).toFixed(1) + " s" : res.ms + " ms";
+    $("src").textContent = res.svg.slice(0, 2000) + (res.svg.length > 2000 ? "\n…" : "");
+    var chips = $("chips");
+    chips.textContent = "";
+    res.palette.forEach(function (c) {
+      var hex = "#" + ((1 << 24) | (c.r << 16) | (c.g << 8) | c.b).toString(16).slice(1);
+      var li = document.createElement("li"), sw = document.createElement("i");
+      sw.style.background = hex;
+      li.appendChild(sw); li.appendChild(document.createTextNode(hex));
+      chips.appendChild(li);
+    });
+    setMsg("");
+  }
+
+  function finish() { state.running = false; $("busy").classList.remove("on"); }
+
+  function runInline(r, opts, job) {
+    setTimeout(function () {
+      if (job !== state.job) return;
+      try {
+        var t0 = performance.now();
+        var res = Vectorize.run(r.imgd, opts, PotraceLib);
+        res.ms = Math.round(performance.now() - t0);
+        show(res);
+      } catch (e) {
+        setMsg("Tracing failed: " + (e && e.message ? e.message : e) + ". Try a lower trace resolution.", true);
+      }
+      finish();
+    }, 30);
+  }
+
+  function trace() {
+    if (!state.source) return;
+    var job = ++state.job, r, opts;
+    try { r = rasterData(); } catch (e) {
+      setMsg("This image is too large to process here. Choose Half under Trace resolution.", true);
+      return;
+    }
+    state.pixels = r.imgd.width * r.imgd.height;
+    syncOutputs();
+    opts = options(r);
+    $("busy").textContent = "Tracing…";
+    $("busy").classList.add("on");
+    if (!state.workerOk) { state.running = true; runInline(r, opts, job); return; }
+    /* A trace already in flight is stale: drop its worker and start fresh. */
+    if (state.running && state.worker) { state.worker.terminate(); state.worker = null; }
+    if (!state.worker) {
+      try { state.worker = new Worker("worker.js"); } catch (e) { state.workerOk = false; state.running = true; runInline(r, opts, job); return; }
+      state.worker.onmessage = function (e) {
+        var m = e.data;
+        if (m.id !== state.job) return;
+        if (m.progress) { $("busy").textContent = m.progress + "…"; return; }
+        if (m.error) setMsg("Tracing failed: " + m.error + ". Try a lower trace resolution.", true);
+        else show(m.result);
+        finish();
+      };
+      state.worker.onerror = function () {
+        /* The worker could not start in this view; trace on the page instead. */
+        state.workerOk = false; state.worker = null;
+        var again = rasterData();
+        runInline(again, options(again), state.job);
+      };
+    }
+    state.running = true;
+    state.worker.postMessage(
+      { id: job, width: r.imgd.width, height: r.imgd.height, buffer: r.imgd.data.buffer, opts: opts },
+      [r.imgd.data.buffer]
+    );
+  }
+
+  function queueTrace() {
+    clearTimeout(state.timer);
+    state.timer = setTimeout(trace, 200);
+  }
+
+  function setSource(drawable, name, previewUrl) {
+    state.source = drawable;
+    state.name = name;
+    if (state.srcUrl) URL.revokeObjectURL(state.srcUrl);
+    state.srcUrl = previewUrl.indexOf("blob:") === 0 ? previewUrl : null;
+    $("srcImg").src = previewUrl;
+    $("srcName").textContent = name === "example" ? "Example image" : name;
+    trace();
+  }
+
+  function loadFile(file) {
+    if (!file) return;
+    if (!/^image\/(jpeg|png)$/.test(file.type)) {
+      setMsg("That file is not a JPEG or PNG. Choose a .jpg, .jpeg or .png image.", true);
+      return;
+    }
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () { setSource(img, file.name || "pasted image", url); };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      setMsg("The image could not be decoded. It may be corrupt.", true);
+    };
+    img.src = url;
+  }
+
+  /* Inputs */
+  $("file").addEventListener("change", function (e) { loadFile(e.target.files[0]); e.target.value = ""; });
+  var drop = $("drop");
+  ["dragenter", "dragover"].forEach(function (t) {
+    document.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (t) {
+    document.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+  });
+  document.addEventListener("drop", function (e) {
+    if (e.dataTransfer && e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+  });
+  document.addEventListener("paste", function (e) {
+    var files = (e.clipboardData && e.clipboardData.files) || [];
+    if (files.length) loadFile(files[0]);
+  });
+
+  $("preset").addEventListener("change", function (e) { applyPreset(e.target.value); queueTrace(); });
+  ["colors", "merge", "blur", "sharpen", "speck", "smooth", "corner", "tol", "gap", "sw"].forEach(function (id) {
+    $(id).addEventListener("input", function () { syncOutputs(); queueTrace(); });
+  });
+  ["soft", "thin", "snap", "gray", "stacking", "draw", "scalable"].forEach(function (id) {
+    $(id).addEventListener("change", function () { syncOutputs(); queueTrace(); });
+  });
+  $("res").addEventListener("change", function () { syncOutputs(); queueTrace(); });
+
+  /* Zoom: both plates scale together and scroll in step. */
+  var viewA = $("viewA"), viewB = $("viewB"), syncing = false;
+  $("zoom").addEventListener("change", function (e) {
+    var z = Number(e.target.value);
+    [viewA, viewB].forEach(function (v) {
+      v.classList.toggle("zoomed", z > 0);
+      v.firstElementChild.style.width = z > 0 ? (z * 100) + "%" : "";
+    });
+  });
+  function follow(a, b) {
+    a.addEventListener("scroll", function () {
+      if (syncing) { syncing = false; return; }
+      syncing = true; b.scrollLeft = a.scrollLeft; b.scrollTop = a.scrollTop;
+    });
+  }
+  follow(viewA, viewB); follow(viewB, viewA);
+
+  /* Output */
+  $("copy").addEventListener("click", function () {
+    if (!state.svg) return;
+    navigator.clipboard.writeText(state.svg).then(
+      function () { setMsg("SVG copied to the clipboard."); },
+      function () { setMsg("Copying was blocked. Open the SVG source below and copy it by hand.", true); }
+    );
+  });
+
+  function outName() {
+    return (state.name.replace(/\.(jpe?g|png)$/i, "").replace(/[^\w.-]+/g, "_") || "image") + ".svg";
+  }
+
+  $("save").addEventListener("click", function () {
+    if (!state.svg) return;
+    var a = document.createElement("a");
+    a.href = state.svgUrl; a.download = outName();
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  /* Start with the example traced. */
+  applyPreset("illustration");
+  var ex = exampleCanvas();
+  setSource(ex, "example", ex.toDataURL("image/png"));
+})();
+</script>
+</body>
+</html>

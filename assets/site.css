@@ -1,0 +1,204 @@
+/* Landing page styles. The apps carry their own styles; nothing here leaks into them. */
+
+:root {
+  --paper: #f2f1ed;
+  --panel: #ffffff;
+  --ink: #171c22;
+  --muted: #5b6470;
+  --rule: #dcd9d2;
+  --rule-strong: #bdb8ad;
+  --dot: #d3cfc6;
+  --focus: #1d6fb8;
+  --display: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #11161c;
+    --panel: #181f27;
+    --ink: #e6ebf0;
+    --muted: #96a2af;
+    --rule: #29323c;
+    --rule-strong: #3b4652;
+    --dot: #232b34;
+    --focus: #7cc6f7;
+    color-scheme: dark;
+  }
+}
+
+/* One accent per app, used for decoration only (never for text). */
+[data-accent="sky"]    { --accent: #5cb3ef; }
+[data-accent="copper"] { --accent: #d9822b; }
+[data-accent="moss"]   { --accent: #6aa84f; }
+[data-accent="plum"]   { --accent: #9b6bc4; }
+[data-accent="rose"]   { --accent: #d9607a; }
+@media (prefers-color-scheme: dark) {
+  [data-accent="sky"]    { --accent: #7cc6f7; }
+  [data-accent="copper"] { --accent: #e8973f; }
+  [data-accent="moss"]   { --accent: #8cc56f; }
+  [data-accent="plum"]   { --accent: #b993dc; }
+  [data-accent="rose"]   { --accent: #ef8299; }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+code { font: 0.92em var(--display); }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 20px; }
+
+.skip {
+  position: absolute; left: 12px; top: -48px; z-index: 10;
+  background: var(--ink); color: var(--paper); padding: 8px 12px; border-radius: 6px;
+}
+.skip:focus { top: 12px; }
+
+/* Top bar */
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding-block: 20px;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font: 500 14px/1 var(--display); text-decoration: none;
+}
+.brand img { width: 24px; height: 24px; display: block; }
+.brand span { color: var(--muted); }
+.gh {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: 500 13px/1 var(--display); text-decoration: none;
+  border: 1px solid var(--rule-strong); border-radius: 999px; padding: 8px 14px;
+  background: var(--panel);
+}
+.gh:hover { border-color: var(--ink); }
+.gh svg { width: 16px; height: 16px; fill: currentColor; }
+
+/* Hero */
+.hero {
+  position: relative;
+  padding-block: clamp(40px, 8vw, 96px) clamp(36px, 6vw, 64px);
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0 -20px; z-index: -1;
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent);
+}
+.eyebrow {
+  margin: 0 0 18px;
+  font: 500 12px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+.hero h1 {
+  margin: 0; max-width: 20ch;
+  font: 600 clamp(34px, 5.4vw, 56px)/1.08 var(--display); letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lead {
+  margin: 22px 0 0; max-width: 58ch;
+  font-size: clamp(17px, 1.6vw, 19px); color: var(--muted); text-wrap: pretty;
+}
+
+/* Section headings */
+.section-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  border-top: 1px solid var(--rule); padding-top: 14px; margin-bottom: 20px;
+}
+.section-head h2 {
+  margin: 0; font: 500 12px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+.section-head p { margin: 0; font: 13px/1 var(--display); color: var(--muted); }
+
+/* App cards */
+.apps {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+}
+.app {
+  position: relative; display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.app::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--accent); z-index: 1;
+}
+.app:hover { border-color: var(--rule-strong); box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.35); }
+.app:focus-within { border-color: var(--accent); }
+.shot {
+  aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--rule); background: var(--paper);
+}
+.shot img {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left;
+  transition: transform 0.4s ease;
+}
+.app:hover .shot img { transform: scale(1.025); }
+.app-body { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 20px; flex: 1; }
+.kind {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  font: 500 12px/1.2 var(--display); letter-spacing: 0.04em; color: var(--muted);
+}
+.kind::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); flex: none; }
+.app h3 { margin: 0; font: 600 21px/1.25 var(--display); letter-spacing: -0.01em; }
+.app h3 a { text-decoration: none; }
+/* The title link covers the whole card; the Source link sits above it. */
+.app h3 a::after { content: ""; position: absolute; inset: 0; }
+.app h3 a:focus-visible { outline: none; }
+.app-body > p:not(.kind) { margin: 0; color: var(--muted); text-wrap: pretty; }
+.app-foot {
+  display: flex; align-items: center; gap: 16px; margin-top: auto; padding-top: 12px;
+  font: 500 13px/1 var(--display);
+}
+.open { margin-right: auto; }
+.open span { display: inline-block; transition: transform 0.15s; }
+.app:hover .open span { transform: translateX(3px); }
+.app-foot a {
+  position: relative; z-index: 2; color: var(--muted); text-underline-offset: 3px;
+}
+.app-foot a:hover { color: var(--ink); }
+.lic {
+  border: 1px solid var(--rule-strong); border-radius: 999px; padding: 4px 8px;
+  font-size: 11px; color: var(--muted);
+}
+
+/* The "add an app" row, always full width under the cards */
+.app.add {
+  grid-column: 1 / -1;
+  border-style: dashed; border-color: var(--rule-strong); background: transparent;
+}
+.app.add::before, .app.add .kind::before { display: none; }
+.app.add .app-body {
+  flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 18px 20px;
+}
+.app.add h3 { font-size: 16px; }
+.app.add:hover { border-color: var(--ink); box-shadow: none; }
+
+/* Principles */
+.principles { padding-block: clamp(48px, 7vw, 80px) 8px; }
+.principles ul {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.principles h3 { margin: 0 0 6px; font: 600 15px/1.3 var(--display); }
+.principles p { margin: 0; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+
+/* Footer */
+.foot {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+  margin-top: clamp(48px, 7vw, 80px); padding-block: 20px 36px; border-top: 1px solid var(--rule);
+  font: 13px/1.5 var(--display); color: var(--muted);
+}
+.foot a { text-underline-offset: 3px; }
+.foot a:hover { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
